@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Branchline</title>
+<meta name="claude:search" content="A bronchoscopy navigation game. Read a synthetic chest CT, pick the branch at every split to draw a route map, then steer a bronchoscope through a 3D airway to a lung nodule, scan it with radial ultrasound and take biopsies. Includes an 18-segment airway inspection and an orifice naming drill. Light and dark mode, English and Indonesian. Played with WASD and arrow keys, or on a phone with a see-through bronchoscope as a gamepad. Similar to a bronchoscopy simulator or serious medical game.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Read the CT, draw the route, drive the scope. A bronchoscopy navigation trainer built on Kurimoto's bronchial branch tracing.">
+<meta name="theme-color" content="#f3c3b6">
+<script>/* set the colour mode before first paint */ try { var m = (JSON.parse(localStorage.getItem('branchline.v1')) || {}).mode; } catch (e) { m = ''; } document.documentElement.dataset.mode = m || document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');</script>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/style.css">
+<link rel="modulepreload" href="js/main.js">
+</head>
+<body>
+<div id="app"><p class="wait">Growing the airways</p></div>
+<noscript><p class="wait">Branchline needs JavaScript and WebGL 2.</p></noscript>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
