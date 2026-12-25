@@ -1,0 +1,7 @@
+{
+  // This name must match the Worker name in the Cloudflare dashboard.
+  "name": "branchline",
+  "compatibility_date": "2026-12-01",
+  // Static files only. .assetsignore limits what is served to index.html and _headers.
+  "assets": { "directory": "./" }
+}
