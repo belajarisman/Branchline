@@ -26,14 +26,14 @@ function buildVessels() {
   S([[-52, -6, -58], [-24, -14, -62]], 6.5); S([[52, 4, -56], [26, -10, -60]], 6.5);
   return out;
 }
-const VESSELS = buildVessels();
+export const VESSELS = buildVessels();
 for (const v of VESSELS) { const r = Math.max(v.r0, v.r1) + 1; v.z0 = Math.min(v.a[2], v.b[2]) - r; v.z1 = Math.max(v.a[2], v.b[2]) + r; }
 
 // tiling noise
 const NS = 128, NT = new Float32Array(NS * NS); { const R = rng(5); for (let i = 0; i < NT.length; i++) NT[i] = R() + R() - 1; for (let p = 0; p < 1; p++) { const c = NT.slice(); for (let y = 0; y < NS; y++) for (let x = 0; x < NS; x++) { let s = 0; for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) s += c[((y + j) & 127) * NS + ((x + i) & 127)]; NT[y * NS + x] = s / 4.2; } } }
 
 /** Tissue density of everything except airways, vessels and the lesion. */
-function base(x, y, z) {
+export function base(x, y, z) {
   const ax = Math.abs(x), oa = 166, ob = 110, q = Math.pow(ax / oa, 2.5) + Math.pow(Math.abs(y) / ob, 2.5); if (q > 1) return -1000;
   const skin = (1 - Math.pow(q, 0.4)) * ob; if (skin < 1.8) return 10;
   const wd = wallDepth(x, y, z);
@@ -77,6 +77,14 @@ export class CT {
     for (let j = 0, k = 0; j < n; j++) for (let i = 0; i < n; i++, k++) { const v = hu[k] + NT[((j + zn) & 127) * NS + ((i + zn * 3) & 127)] * 46, g = clamp((v + 1235) / 1370, 0, 1) * 255; D[k * 4] = D[k * 4 + 1] = D[k * 4 + 2] = g; D[k * 4 + 3] = 255; }
     if (this.cache.size > 90) this.cache.delete(this.cache.keys().next().value); this.cache.set(key, img); return img;
   }
+  /** Any flat cut through point o along unit vectors u (right) and v (down). Noisier than the planning CT, like a cone beam spin. */
+  plane(o, u, v, fov, n = 120, noise = 95) {
+    const mm = fov / n, R = fov * 0.75, vs = VESSELS.filter((s) => segDist(o, s.a, s.b) < R + 12), bs = branches.filter((b) => b.min.every((k, i) => k - 4 < o[i] + R) && b.max.every((k, i) => k + 4 > o[i] - R)), img = new ImageData(n, n), D = img.data, l = this.lesion, rnd = rng(Math.round(o[0] * 31 + o[1] * 17 + u[2] * 7 + 500));
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = (i + 0.5) * mm - fov / 2, b = (j + 0.5) * mm - fov / 2, p = [o[0] + u[0] * a + v[0] * b, o[1] + u[1] * a + v[1] * b, o[2] + u[2] * a + v[2] * b]; let h = base(...p); for (const s of vs) { const d = segDist(p, s.a, s.b) - s.r0; if (d < 0.4) h = Math.max(h, 46 - Math.max(0, d) * 900); }
+      if (l) { const dx = p[0] - l.c[0], dy = p[1] - l.c[1], dz = p[2] - l.c[2], q = Math.sqrt(dx * dx + dy * dy + dz * dz); if (q < l.r * 1.6) { const c = clamp((this.radius(dx, dy, dz, q) - q) / 0.9 + 0.5, 0, 1); h = Math.max(h, h + (38 - h) * c); } }
+      let dl = 9; for (const q of bs) { const d = branchDist(q, ...p).d; if (d < dl) dl = d; } if (dl < 0.7 && h < 20) h += (20 - h) * clamp(0.7 - dl, 0, 1); if (dl < 0) h += (-985 - h) * clamp(-dl * 1.6, 0, 1);
+      const g = clamp((h + (rnd() + rnd() - 1) * noise * 2 + 1235) / 1370, 0, 1) * 255, k = (j * n + i) * 4; D[k] = D[k + 1] = D[k + 2] = g; D[k + 3] = 255; } return img;
+  }
   paintLesion(hu, dl, z, x0, y0, mm, n, aa) {
     const l = this.lesion, all = [[...l.c, l.r, 1], ...(l.sat || []).map((s) => [...s, 0])];
     for (const [cx, cy, cz, r, main] of all) { const R = r * 1.5 + 1; if (Math.abs(z - cz) > R) continue;
@@ -86,5 +94,6 @@ export class CT {
         const w = hu[k] + (v - hu[k]) * c; if (w > hu[k] || (main && l.kind === 'cavity' && q < rr * 0.42 && hu[k] < 60)) hu[k] = w; } }
   }
 }
+const segDist = (p, a, b) => { const u = sub(b, a), t = clamp(dot(sub(p, a), u) / (dot(u, u) || 1), 0, 1); return dist(p, mad(a, u, t)); };
 /** Signed distance from a point to the lesion surface (sphere approximation). */
 export const lesionDist = (l, p) => dist(l.c, p) - l.r;

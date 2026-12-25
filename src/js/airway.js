@@ -1,13 +1,9 @@
 // The airway tree: lookup, names, lumen distance field and centreline queries.
 import { AIRWAY } from './airway-data.js';
 import { L } from './i18n.js';
+import { skin } from './theme.js';
 import { sub, mad, dot, len, norm, lerp3, clamp, transport, cross, dist } from './vec.js';
 
-/** Resin colour per segment number, as in an anatomical corrosion cast. */
-export const SEG_COLOR = {
-  1: '#d9402f', 2: '#ee8a1d', 3: '#e9c21b', 4: '#7fae2e', 5: '#1f8f5f',
-  6: '#17a3a8', 7: '#7a5b3a', 8: '#2f6fd0', 9: '#6a4bc4', 10: '#c23f96', 0: '#b9b6a6',
-};
 
 const N2 = (a, b, c, d) => [L(a, c), L(b, d)]; // full and short name, English then Indonesian
 const NAMES = {
@@ -51,7 +47,9 @@ for (const b of branches) {
   if (b.id === 'BI') b.side = 'R';
 }
 const segNo = (seg) => { const m = seg.match(/^[RL]B(\d+)/); return m ? (seg === 'LB12' ? 1 : +m[1]) : 0; };
-export const colorOf = (b) => SEG_COLOR[segNo(b.seg)];
+/** Colour of a branch in the current look: one hue per lobe, one shade per segment. colorVar is the same for the page. */
+export const colorOf = (b) => skin.seg[segNo(b.seg)];
+export const colorVar = (b) => `var(--s${segNo(b.seg)})`, colorText = (b) => `var(--t${segNo(b.seg)})`;
 
 /** Generation as used in the game: trachea 0, main 1, lobar 2, segmental 3, subsegmental 4, i/ii 5 ... */
 export function generation(b) {
@@ -69,6 +67,8 @@ export function code(b, side = true) {
   const s = b.id.slice(1).replace(/^B12/, 'B1+2').replace(/ab$/, 'a+b').replace(/bc$/, 'b+c'), r = b.side === 'R';
   return side ? L(`${r ? 'Right' : 'Left'} ${s}`, `${s} ${r ? 'kanan' : 'kiri'}`) : s;
 }
+/** The name as it reads inside a sentence: "the right main bronchus", "right B3". */
+export const inText = (b) => { const n = b.seg ? code(b) : fullName(b), d = (s) => s.replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase()); return L(b.seg ? d(n.en) : `the ${d(n.en)}`, d(n.id)); };
 export const segCode = (seg) => seg.replace(/^([RL])B12$/, '$1B1+2');
 /** What kind of branch it is, without the code: "apical segmental bronchus". */
 export function kind(b) {

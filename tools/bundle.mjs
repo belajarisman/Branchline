@@ -8,6 +8,6 @@ for (const f of new Set([...css.matchAll(/asset:([\w./-]+)/g)].map((m) => m[1]))
 let html = await text('index.html'); const swap = (re, v) => { if (!re.test(html)) throw new Error(`index.html has no ${re}`); html = html.replace(re, () => v); };
 swap(/<link rel="icon"[^>]*>/, `<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,${await b64('icon.svg')}">`);
 swap(/<link rel="stylesheet"[^>]*>/, `<style>${css.trim()}</style>`); swap(/<link rel="modulepreload"[^>]*>\n?/, ''); swap(/<script type="module" src="[^"]*"><\/script>/, `<script type="module">${js.trim()}</script>`);
-swap(/<!DOCTYPE html>/i, '<!DOCTYPE html>\n<!-- Built from src/ with npm run build. Edit src/, not this file. Fonts: M PLUS Rounded 1c, SIL Open Font License 1.1, https://openfontlicense.org -->');
+swap(/<!DOCTYPE html>/i, '<!DOCTYPE html>\n<!-- Built from src/ with npm run build. Edit src/, not this file. Fonts: Atkinson Hyperlegible Next (with a plain zero), Source Sans 3 and Noto Sans JP, SIL Open Font License 1.1, https://openfontlicense.org -->');
 await writeFile(new URL('../index.html', import.meta.url), html); console.log(`index.html ${(Buffer.byteLength(html) / 1024).toFixed(0)} KB`);
 if (/\b(src|href)="(?!https?:|data:|#)[^"]+"/.test(html.replace(/<script[\s\S]*?<\/script>/g, ''))) throw new Error('index.html still points at another file');

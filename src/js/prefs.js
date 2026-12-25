@@ -1,16 +1,16 @@
 // Player settings: language, colour mode, input, lever direction. Kept in this browser only.
 import { setLang, getLang } from './i18n.js';
 import { save, saved } from './store.js';
-const root = document.documentElement, subs = new Set(), sys = matchMedia('(prefers-color-scheme: dark)');
+import { MODES, skin, wear } from './theme.js';
+export const VERSION = '1.4.0';
+const root = document.documentElement, subs = new Set();
 export const onChange = (f) => { subs.add(f); return () => subs.delete(f); };
 const tell = (k) => subs.forEach((f) => f(k));
 
-// ---- colour mode: the player's choice, else the page's host, else the system
-export const mode = () => saved().mode || root.dataset.theme || (sys.matches ? 'dark' : 'light');
-export const isDark = () => root.dataset.mode === 'dark';
-function paint() { const m = mode() === 'dark' ? 'dark' : 'light'; if (root.dataset.mode === m) return; root.dataset.mode = m; const t = document.querySelector('meta[name=theme-color]'); if (t) t.content = m === 'dark' ? '#170c10' : '#f3c3b6'; tell('mode'); }
+// ---- look: Washi (light) unless the player picks another. 'dark' is what older versions saved for the dark mode.
+export const mode = () => { const m = saved().mode; return MODES.includes(m) ? m : m === 'dark' ? 'aizome' : 'washi'; };
+function paint() { const m = mode(); if (root.dataset.mode === m && skin.worn) return; root.dataset.mode = m; wear(m, root); skin.worn = true; const t = document.querySelector('meta[name=theme-color]'); if (t) t.content = skin.page; tell('mode'); }
 export function setMode(m) { save((d) => { d.mode = m; }); paint(); }
-sys.addEventListener('change', paint); new MutationObserver(paint).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
 
 export function chooseLang(l) { save((d) => { d.lang = l; }); setLang(l); tell('lang'); }
 export { getLang };
@@ -24,7 +24,8 @@ export function setInput(m) { save((d) => { d.input = m; }); use(m || (coarse.ma
 addEventListener('pointerdown', (e) => use(e.pointerType === 'mouse' ? 'keys' : 'touch'), true);
 addEventListener('keydown', (e) => { if (/^(Key[WASD]|Arrow)/.test(e.code)) use('keys'); }, true);
 
-export const inverted = () => !!saved().invert;
+/** Lever as on a real scope, down bends the tip up. On unless the player turns it off. */
+export const inverted = () => saved().invert !== false;
 export const setInverted = (v) => { save((d) => { d.invert = v; }); tell('invert'); };
 export function start() { setLang(saved().lang || 'en'); paint(); use(input); }
 export const buzz = (ms = 12) => { if (isTouch()) try { navigator.vibrate?.(ms); } catch { /* not supported */ } };

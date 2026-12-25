@@ -1,8 +1,8 @@
 {
   "name": "branchline",
-  "version": "1.1.0",
+  "version": "1.4.0",
   "private": true,
-  "description": "Bronchoscopy navigation trainer built on Kurimoto's bronchial branch tracing",
+  "description": "Bronchoscopy trainer: Kurimoto's bronchial branch tracing and eight interventional procedures",
   "type": "module",
   "scripts": {
     "start": "node tools/serve.mjs",

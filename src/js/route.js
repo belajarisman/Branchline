@@ -1,5 +1,5 @@
 // The hand-drawn route map: one circle per split, orifices placed where the scope will see them.
-import { byId, at, mouthFrame, colorOf, code, pathTo } from './airway.js';
+import { byId, at, mouthFrame, colorVar, code, pathTo } from './airway.js';
 import { sub, dot, mad } from './vec.js';
 import { h, s } from './ui.js';
 import { L } from './i18n.js';
@@ -24,7 +24,7 @@ export function orifices(parent, target) {
 export function pict(parent, chosen, { size = 120, rim = true, names = false } = {}) {
   const { list, frame } = orifices(parent, chosen || parent.children[0]), g = s('g', { class: 'spin' });
   g.append(s('circle', { r: 50, class: 'lum' }), s('path', { d: 'M0-50v7', class: 'tick' }));
-  for (const o of list) { const on = o.c === chosen, x = o.x * 50, y = -o.y * 50, r = Math.max(9, o.r * 50); g.append(s('circle', { cx: x, cy: y, r, class: on ? 'ori on' : 'ori', style: on ? `--c:${colorOf(o.c)}` : null })); if (on) g.append(s('circle', { cx: x, cy: y, r: r * 0.34, class: 'dot' })); }
+  for (const o of list) { const on = o.c === chosen, x = o.x * 50, y = -o.y * 50, r = Math.max(9, o.r * 50); g.append(s('circle', { cx: x, cy: y, r, class: on ? 'ori on' : 'ori', style: on ? `--c:${colorVar(o.c)}` : null })); if (on) g.append(s('circle', { cx: x, cy: y, r: r * 0.34, class: 'dot' })); }
   const lab = s('g', { class: 'labs' }); if (rim) for (const l of rimLabels(frame, (chosen || parent).side)) lab.append(s('text', { class: 'rim', 'data-a': l.a, x: Math.sin(l.a) * 67, y: -Math.cos(l.a) * 59 + 4.6, 'text-anchor': 'middle' }, AB[l.k]));
   const v = s('svg', { viewBox: rim ? '-81 -70 162 140' : '-54 -54 108 108', width: size, class: 'pict', role: 'img', 'aria-label': (() => { const p = code(parent), c = chosen && code(chosen); return L(`Split at ${p.en}${c ? ', take ' + c.en : ''}`, `Percabangan ${p.id}${c ? ', ambil ' + c.id : ''}`); })() }, g, lab); v.frame = frame;
   /** Turn the drawing so it matches the live camera. */
@@ -35,7 +35,7 @@ export function pict(parent, chosen, { size = 120, rim = true, names = false } =
 export const splits = (ids) => { const p = pathTo(byId.get(ids[ids.length - 1])), o = []; for (let i = 1; i < p.length; i++) if (p[i - 1].children.length > 1) o.push({ parent: p[i - 1], child: p[i] }); return o; };
 export class RouteCard {
   constructor(ids, { from = 0, live = true } = {}) { this.live = live; this.from = from; this.el = h('ol.route'); this.set(ids); }
-  set(ids) { this.steps = splits(ids).slice(this.from); this.el.replaceChildren(...this.steps.map((q) => { const p = pict(q.parent, q.child, { size: 132 }); q.svg = p; return (q.el = h('li', {}, p, h('span.nm', {}, h('i', { style: { background: colorOf(q.child) } }), code(q.child)))); })); this.cur = -1; if (!this.live) requestAnimationFrame(() => { this.el.scrollTop = this.el.scrollLeft = 1e6; }); }
+  set(ids) { this.steps = splits(ids).slice(this.from); this.el.replaceChildren(...this.steps.map((q) => { const p = pict(q.parent, q.child, { size: 132 }); q.svg = p; return (q.el = h('li', {}, p, h('span.nm', {}, h('i', { style: { background: colorVar(q.child) } }), code(q.child)))); })); this.cur = -1; if (!this.live) requestAnimationFrame(() => { this.el.scrollTop = this.el.scrollLeft = 1e6; }); }
   update(sim) { // highlight the split coming up and spin its drawing with the scope
     const on = this.steps.findIndex((q) => q.parent === sim.b); let i = on; if (i < 0) { const k = this.steps.findIndex((q) => q.child === sim.b); i = k >= 0 ? k + (k + 1 < this.steps.length ? 1 : 0) : -1; }
     if (i !== this.cur) { this.steps.forEach((q, k) => { q.el.classList.toggle('now', k === i); q.el.classList.toggle('done', i >= 0 && k < i); }); this.cur = i; if (i >= 0) { const e = this.steps[i].el, p = this.el; p.scrollTo({ left: e.offsetLeft - p.offsetLeft - (p.clientWidth - e.clientWidth) / 2, top: e.offsetTop - p.offsetTop - 8, behavior: 'smooth' }); } }
