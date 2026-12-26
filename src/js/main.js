@@ -14,7 +14,8 @@ import * as A from './airway.js';
 import { h, ask, save, saved, icon, mmss, arrows } from './ui.js';
 import { L } from './i18n.js';
 import { start } from './prefs.js';
-import { langSwitch, themeButton, soundButton, gearButton } from './settings.js';
+import { langSwitch, themeButton, soundButton, gearButton, fullButton } from './settings.js';
+import { keepOffline } from './install.js';
 
 const { byId, fullName, code, SEGMENTS } = A; window.__A = A; start();
 const app = document.getElementById('app'); let screen = null, phase = null, room = null, last = 0, token = 0, stage = null;
@@ -26,7 +27,7 @@ function fail(e) { console.error(e); phase = screen = null; const m = String(e.m
 
 function makeStage(title, steps, exit) {
   const S = {}, q = (c) => (S[c] = h(`div.${c}`)), nav = h('ol.steps', {}, (steps || []).map(([k, t]) => h('li', { 'data-k': k }, t)));
-  const over = h('div.modal', { hidden: true }), el = h('div.suite', {}, h('header.bar', {}, h('button.icon.leave', { type: 'button', onclick: exit }, icon('back'), h('span', {}, L('Leave', 'Keluar'))), h('b.title', {}, title), nav, q('tools'), h('div.set', {}, langSwitch(), themeButton(), soundButton()), gearButton()), q('sayslot'), h('div.stage', {}, q('left'), h('div.mid', {}, q('view'), q('controls')), q('right')), over);
+  const over = h('div.modal', { hidden: true }), el = h('div.suite', {}, h('header.bar', {}, h('button.icon.leave', { type: 'button', onclick: exit }, icon('back'), h('span', {}, L('Leave', 'Keluar'))), h('b.title', {}, title), nav, q('tools'), h('div.set', {}, langSwitch(), themeButton(), soundButton(), fullButton()), gearButton()), q('sayslot'), h('div.stage', {}, q('left'), h('div.mid', {}, q('view'), q('controls')), q('right')), over);
   const mark = (name) => { const c = (steps || []).findIndex((s) => s[0] === name); if (c < 0) return; [...nav.children].forEach((li, i) => { li.classList.toggle('on', i === c); li.classList.toggle('did', i < c); if (i === c) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current'); }); };
   ask.mount = (n) => { over.replaceChildren(n); over.scrollTop = 0; n.querySelector('button')?.focus({ preventScroll: true }); };
   return { el,
@@ -81,4 +82,4 @@ async function drill() {
   stage.page(h('article.debrief', {}, h('header', {}, h('p.total', {}, h('b', {}, String(r.right)), h('span', {}, L('of 10', 'dari 10'))), h('div', {}, h('h1', {}, r.miss.length ? L('Points to review', 'Perlu ditinjau ulang') : L('All ten right.', 'Kesepuluhnya benar.')), h('p', {}, L(`${mmss(r.t)} of thinking time.`, `Waktu berpikir ${mmss(r.t)}.`)), r.miss.length ? h('ul', {}, r.miss.map((m) => h('li', {}, fullName(byId.get(m))))) : null)), h('footer.acts', {}, h('button.go', { type: 'button', onclick: guard(drill) }, L('Ten more', 'Sepuluh lagi')), h('button.ghost', { type: 'button', onclick: goHome }, L('Back to start', 'Kembali ke awal')))));
 }
 addEventListener('error', (e) => { if (e.error) fail(e.error); });
-document.fonts?.load('700 20px Atkinson').catch(() => {}); try { goHome(); requestAnimationFrame(loop); } catch (e) { fail(e); }
+document.fonts?.load('700 20px Atkinson').catch(() => {}); try { goHome(); requestAnimationFrame(loop); keepOffline(); } catch (e) { fail(e); }

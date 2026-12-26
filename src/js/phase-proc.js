@@ -5,9 +5,8 @@ import { ScopeSim } from './scope-sim.js';
 import { ScopePhase, Patient } from './phase-scope.js';
 import { dist, clamp, rng } from './vec.js';
 import { h, ask, sound, icon, refocus } from './ui.js';
-import { round } from './controls.js';
 import { L, put, Str } from './i18n.js';
-import { isTouch, buzz } from './prefs.js';
+import { isTouch, buzz, uiScale } from './prefs.js';
 
 /** Ventilated or sedated patient. load is how many saturation points the problem costs right now. */
 export class ProcPatient extends Patient {
@@ -27,9 +26,9 @@ export class ProcPhase extends ScopePhase {
   constructor(run, stage, room, spec) {
     super(); this.spec = spec; this.sim = run.sim = new ScopeSim({ scope: spec.scope, assist: run.guided ? 0.62 : 0.48 }); if (spec.start) this.sim.reset(...spec.start); this.p = run.patient = spec.patient(); this.t = 0; this.showT = 0; this.waits = []; this.jobs = new Set(); this.props = []; this.pools = []; this.tone = [1, 1, 1]; this.quiz = []; this.rows = []; this.faults = []; this.hint = ''; this.goal = null; this.flashT = 0; this.tools = () => null; room.smear = 0; room.fx.fluid = 'clear';
     this.act = { label: L('Follow the instruction above', 'Ikuti petunjuk di atas'), on: false, press: null }; const hint = () => { run.hints = (run.hints || 0) + 1; this.showT = 5; if (this.goal?.help) this.say3(this.goal.help, 5); };
-    this.setup(run, stage, room, { actor: this.act, taps: { KeyH: hint, KeyG: () => this.showBrief(), ...Object.fromEntries([1, 2, 3, 4, 5].map((n) => [`Digit${n}`, () => this.belt?.[n - 1]?.click()])) }, buttons: [round('hint', L('Hint', 'Petunjuk'), hint)] }); this.coach = 9;
+    this.setup(run, stage, room, { actor: this.act, taps: { KeyH: hint, KeyG: () => this.showBrief(), ...Object.fromEntries([1, 2, 3, 4, 5].map((n) => [`Digit${n}`, () => this.belt?.[n - 1]?.click()])) }, hint }); this.coach = 9;
     this.box = h('div.panel.toolbox', { hidden: true }); this.inst = h('div.panel.inst', { hidden: true }); this.steps = spec.steps; this.card = h('div.panel.stepsbox'); this.gb = h('button.ghost', { type: 'button', disabled: true, onclick: () => this.showBrief() }, L('Step guide', 'Panduan langkah'), h('kbd', {}, 'G')); this.gt = h('button.icon.touchonly', { type: 'button', disabled: true, 'aria-label': L('Step guide', 'Panduan langkah'), onclick: () => this.showBrief() }, icon('book'));
-    stage.set('proc', { view: room.box, controls: this.ctl.el, tools: [this.gt, this.eye], left: [this.card, this.box, h('div.panel.castbox', {}, this.mini.canvas, this.where)], right: [this.inst, h('div.panel.vitbox', {}, this.vit.el), h('div.panel.acts', {}, this.gb, h('button.ghost', { type: 'button', onclick: (e) => { hint(); refocus(e); } }, L('Hint', 'Petunjuk'), h('kbd', {}, 'H')), this.nameB)], say: this.say }); this.paintCard(); this.mini.v.paint(null); room.canvas.focus({ preventScroll: true });
+    stage.set('proc', { view: room.box, controls: this.ctl.el, tools: [this.gt, this.bulb, this.eye], left: [this.card, this.box, h('div.panel.castbox', {}, this.mini.canvas, this.where)], right: [this.inst, h('div.panel.vitbox', {}, this.vit.el), h('div.panel.acts', {}, this.gb, h('button.ghost', { type: 'button', onclick: (e) => { hint(); refocus(e); } }, L('Hint', 'Petunjuk'), h('kbd', {}, 'H')), this.nameB)], say: this.say }); this.paintCard(); this.mini.v.paint(null); room.canvas.focus({ preventScroll: true });
   }
   // ---- what scripts use -------------------------------------------------------------------------
   step(k) { this.k = k; this.stage.mark(k); this.br = null; this.paintCard(); }
@@ -54,7 +53,7 @@ export class ProcPhase extends ScopePhase {
   toolbelt(list, title = L('Tools', 'Alat')) { this.belt = null; if (!list) { this.box.hidden = true; this.box.replaceChildren(); return; } this.belt = list.map((t, i) => { const b = h('button.chip', { type: 'button', 'aria-pressed': !!t.on, onclick: (e) => { if (this.locked) return; buzz(); t.fn(b); refocus(e); } }, icon(t.icon), h('span', {}, t.label), h('kbd', {}, String(i + 1))); b.tool = t; return b; }); this.box.hidden = false; this.box.replaceChildren(h('h2', {}, title), h('div.chips', {}, this.belt)); }
   pick(i) { this.belt?.forEach((b, k) => b.setAttribute('aria-pressed', k === i)); }
   /** Instrument panel. draw(g, w, h) runs about 15 times a second. */
-  panel(title, draw, { ratio = 1.35, read = null, big = false, fill = false } = {}) { this.drawI = null; if (this.big && !big) { this.big = false; this.stage.view(this.room.box); this.inst.classList.remove('swap'); } if (!title) { this.inst.hidden = true; this.inst.replaceChildren(); return; } const c = h('canvas.dial', { role: 'img', 'aria-label': title }); if (!fill) c.style.aspectRatio = ratio; this.ic = c; this.ig = c.getContext('2d'); this.drawI = draw; this.readF = read; this.rd = h('p.readout'); this.inst.hidden = false; if (big) { this.big = true; c.classList.add('bigdial'); c.classList.toggle('filldial', fill); this.stage.view(c); this.inst.classList.add('swap'); this.inst.replaceChildren(h('h2', {}, L('Scope view', 'Tampilan bronkoskop')), this.room.box, read ? this.rd : ''); } else this.inst.replaceChildren(h('h2', {}, title), c, read ? this.rd : ''); }
+  panel(title, draw, { ratio = 1.35, read = null, big = false, fill = false } = {}) { this.drawI = null; if (this.big && !big) { this.big = false; this.stage.view(this.room.box); this.inst.classList.remove('swap'); } if (!title) { this.inst.hidden = true; this.inst.replaceChildren(); return; } const c = h('canvas.dial', { role: 'img', 'aria-label': title }); if (!fill) { c.style.aspectRatio = ratio; c.style.setProperty('--ar', ratio); } this.ic = c; this.ig = c.getContext('2d'); this.drawI = draw; this.readF = read; this.rd = h('p.readout'); this.inst.hidden = false; if (big) { this.big = true; c.classList.add('bigdial'); c.classList.toggle('filldial', fill); this.stage.view(c); this.inst.classList.add('swap'); this.inst.replaceChildren(h('h2', {}, L('Scope view', 'Tampilan bronkoskop')), this.room.box, read ? this.rd : ''); } else this.inst.replaceChildren(h('h2', {}, title), c, read ? this.rd : ''); }
   /** Set the action button. */
   action(label, press, { on = true } = {}) { Object.assign(this.act, { label, press, on }); }
   noAction(label = L('Follow the instruction above', 'Ikuti petunjuk di atas')) { Object.assign(this.act, { label, press: null, on: false }); }
@@ -73,7 +72,7 @@ export class ProcPhase extends ScopePhase {
     put(this.where, this.names ? fullName(sim.b) : L(`${Math.round(sim.depth)} mm in`, `Kedalaman ${Math.round(sim.depth)} mm`)); if (this.showT > 0) this.showT -= dt;
     const marks = [], g = this.goal; if (g && this.showT > 0 && isAncestor(sim.b, g.b) && sim.b !== g.b) { const p = pathTo(g.b); marks.push({ b: p[p.indexOf(sim.b) + 1], c: skin.goal, dash: 1 }); }
     this.show(marks, this.target || null, dt); if (this.after) { const w = this.room.canvas.clientWidth; if (w) this.after(this.room.ox, w, this.room.view); }
-    if (this.drawI && (this.fi = (this.fi || 0) + dt) > 0.06) { this.fi = 0; const c = this.ic, w = c.clientWidth, hh = c.clientHeight; if (w) { const k = Math.min(devicePixelRatio || 1, 2); if (c.width !== Math.round(w * k) || c.height !== Math.round(hh * k)) { c.width = Math.round(w * k); c.height = Math.round(hh * k); } this.ig.setTransform(k, 0, 0, k, 0, 0); this.ig.clearRect(0, 0, w, hh); this.drawI(this.ig, w, hh); } if (this.readF) put(this.rd, res(this.readF)); }
+    if (this.drawI && (this.fi = (this.fi || 0) + dt) > 0.06) { this.fi = 0; const c = this.ic, w = c.clientWidth, hh = c.clientHeight; if (w) { const k = Math.min(devicePixelRatio || 1, 2); if (c.width !== Math.round(w * k) || c.height !== Math.round(hh * k)) { c.width = Math.round(w * k); c.height = Math.round(hh * k); } const u = uiScale(); this.ig.setTransform(k * u, 0, 0, k * u, 0, 0); this.ig.clearRect(0, 0, w / u, hh / u); this.drawI(this.ig, w / u, hh / u); } if (this.readF) put(this.rd, res(this.readF)); }
   }
   extras() { return { props: this.props, pools: this.pools, tone: this.tone, tools: this.tools() }; }
   /** Points: decisions 40, technique 40, safety and handling 20. */

@@ -4,6 +4,7 @@ import { L, getLang } from './i18n.js';
 import { chooseLang, mode, setMode, onChange, inverted, setInverted, setInput, VERSION } from './prefs.js';
 import { MODES, NAMES, KIND } from './theme.js';
 import { saved } from './store.js';
+import { canInstall, installed, install, offline, onApp, canFull, isFull, setFull } from './install.js';
 
 /** A row of choices where one is pressed. opts: [[value, label, extra props]] */
 export function choice(label, opts, get, set) {
@@ -16,6 +17,10 @@ const swatch = (m) => h(`i.sw.${m}`, { 'aria-hidden': 'true' });
 export const themePicker = () => { const el = choice(L('Look', 'Tema'), MODES.map((m) => [m, swatch(m), { 'aria-label': NAMES[m], title: String(L(`${NAMES[m].en}, ${KIND[m].en.toLowerCase()}`, `${NAMES[m].id}, ${KIND[m].id.toLowerCase()}`)) }]), mode, setMode); el.classList.add('looks'); return watch(el, el.paint); };
 /** In a case: a press moves on to the next look. */
 export const themeButton = () => { const next = () => MODES[(MODES.indexOf(mode()) + 1) % MODES.length], b = h('button.icon', { type: 'button', onclick: (e) => { setMode(next()); refocus(e); } }); return watch(b, () => { const t = L(`Look: ${NAMES[mode()].en}. Change to ${NAMES[next()].en}`, `Tema: ${NAMES[mode()].id}. Ganti ke ${NAMES[next()].id}`); b.replaceChildren(swatch(mode())); b.setAttribute('aria-label', String(t)); b.title = String(t); }); };
+const watchApp = (el, f) => { const off = onApp(() => (el.isConnected || !el.seen ? ((el.seen ||= el.isConnected), f()) : off())); f(); return el; };
+/** Full screen on and off. Left out where the browser has no such thing (iPhone) and in the installed app on a phone. */
+export const fullButton = () => { if (!canFull()) return null; const b = h('button.icon.fullb', { type: 'button', onclick: (e) => { setFull(!isFull()); refocus(e); } }); return watchApp(b, () => { const t = isFull() ? L('Leave full screen', 'Keluar dari layar penuh') : L('Full screen', 'Layar penuh'); b.replaceChildren(icon(isFull() ? 'unfull' : 'full')); b.setAttribute('aria-label', String(t)); b.title = String(t); b.setAttribute('aria-pressed', isFull()); }); };
+export const installButton = () => { const b = h('button.ghost', { type: 'button', onclick: install }, icon('install'), L('Install', 'Instal')); return watchApp(b, () => { b.hidden = !canInstall(); }); };
 const sounds = new Set();
 export const soundButton = () => { const b = h('button.icon', { type: 'button', 'aria-label': L('Sound', 'Suara'), onclick: (e) => { toggleSound(); sounds.forEach((f) => f()); refocus(e); } }), f = () => { b.setAttribute('aria-pressed', soundOn()); b.replaceChildren(icon(soundOn() ? 'sound' : 'mute')); }; f(); sounds.add(f); return b; };
 
@@ -28,6 +33,8 @@ export function settings() {
     row(L('Language', 'Bahasa'), langSwitch(true)),
     row(L('Look', 'Tema'), h('div.lookset', {}, choice(L('Look', 'Tema'), MODES.map((m) => [m, [swatch(m), h('span', {}, NAMES[m], h('small', {}, KIND[m]))]]), mode, setMode))),
     row(L('Sound', 'Suara'), choice(L('Sound', 'Suara'), yes, soundOn, (v) => { if (v !== soundOn()) { toggleSound(); sounds.forEach((f) => f()); } })),
+    canFull() && row(L('Full screen', 'Layar penuh'), choice(L('Full screen', 'Layar penuh'), yes, isFull, setFull), L('Hides the browser bars so the picture is larger', 'Menyembunyikan bilah peramban agar gambar lebih besar')),
+    canInstall() ? row(L('Install as an app', 'Instal sebagai aplikasi'), h('button.go', { type: 'button', onclick: () => { d.close(); install(); } }, icon('install'), L('Install', 'Instal')), L('Opens from your home screen or desktop and works without a connection', 'Dibuka dari layar utama atau desktop dan jalan tanpa internet')) : installed() && row(L('Installed app', 'Aplikasi terpasang'), h('span', {}, offline() ? L('Ready without a connection', 'Siap tanpa internet') : L('Open it once online to finish', 'Buka sekali saat daring'))),
     row(L('Controls', 'Kendali'), choice(L('Controls', 'Kendali'), [['', L('Auto', 'Otomatis')], ['keys', L('Keyboard', 'Papan ketik')], ['touch', L('Touch', 'Sentuh')]], () => saved().input || '', setInput)),
     row(L('Real lever direction', 'Arah tuas asli'), choice(L('Real lever direction', 'Arah tuas asli'), yes, inverted, setInverted), L('Lever or arrow down lifts the tip, as on most scopes', 'Tuas atau panah turun mengangkat ujung, seperti kebanyakan bronkoskop')),
     h('p', {}, L('The tip bends only up and down, as on a real scope: 210\u00b0 up and 130\u00b0 down. The tube turns 120\u00b0 each way, then stops. To go sideways, first turn the scope until the opening sits at the top or bottom, then bend.', 'Ujung bronkoskop hanya menekuk naik dan turun, seperti aslinya: 210\u00b0 ke atas dan 130\u00b0 ke bawah. Selangnya berputar 120\u00b0 ke tiap arah, lalu berhenti. Untuk ke samping, putar dulu sampai muara ada di atas atau bawah, lalu tekuk.')),

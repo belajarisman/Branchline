@@ -35,7 +35,7 @@ export function tubePad(cb, label) {
 }
 /** Round see-through button. hold: fn(true|false); otherwise a tap. */
 export function round(ic, label, fn, { hold: held = false, cls = '' } = {}) {
-  const inner = [icon(ic), h('span', {}, label)]; if (held) { const b = hold(inner, fn); b.className = `rb hold ${cls}`; return b; } return h(`button.rb${cls ? '.' + cls : ''}`, { type: 'button', onclick: (e) => { buzz(); fn(e); refocus(e); } }, inner);
+  const inner = [icon(ic), h('span', {}, label)]; if (held) { const b = hold(inner, fn, { 'aria-label': label }); b.className = `rb hold ${cls}`; return b; } return h(`button.rb${cls ? '.' + cls : ''}`, { type: 'button', 'aria-label': label, onclick: (e) => { buzz(); fn(e); refocus(e); } }, inner);
 }
 /** On-screen key: pressable, and lights up with the real one. */
 const cap = (code, letter, label, fn) => { const b = hold([h('kbd', {}, letter), h('span', {}, label)], fn); b.classList.add('cap'); b.dataset.code = code; return b; };

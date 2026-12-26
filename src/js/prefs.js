@@ -2,7 +2,7 @@
 import { setLang, getLang } from './i18n.js';
 import { save, saved } from './store.js';
 import { MODES, skin, wear } from './theme.js';
-export const VERSION = '1.4.0';
+export const VERSION = '1.5.0';
 const root = document.documentElement, subs = new Set();
 export const onChange = (f) => { subs.add(f); return () => subs.delete(f); };
 const tell = (k) => subs.forEach((f) => f(k));
@@ -28,4 +28,7 @@ addEventListener('keydown', (e) => { if (/^(Key[WASD]|Arrow)/.test(e.code)) use(
 export const inverted = () => saved().invert !== false;
 export const setInverted = (v) => { save((d) => { d.invert = v; }); tell('invert'); };
 export function start() { setLang(saved().lang || 'en'); paint(); use(input); }
+/** How much larger than normal the interface is on this screen; drawn panels scale their text by it. */
+let scale = 0; const rescale = () => (scale = 0); addEventListener('resize', rescale); onChange(rescale);
+export const uiScale = () => (scale ||= Math.max(1, parseFloat(getComputedStyle(root).fontSize) / 16 || 1));
 export const buzz = (ms = 12) => { if (isTouch()) try { navigator.vibrate?.(ms); } catch { /* not supported */ } };

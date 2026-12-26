@@ -22,6 +22,8 @@ Read a synthetic chest CT, pick the branch at every split, turn the CT to match 
 - **Orifice drill**: ten random openings with the scope rolled at random.
 - **Guided** and **Unassisted** play.
 - **English and Indonesian**, switchable at any moment. Indonesian terms follow the PDPI glossary.
+- **Installable**: from the start page or Settings, on computers, Android, iPhone and iPad. It then opens in its own window and plays without a connection. With a connection the newest version always loads first.
+- **Fits the device**: the picture comes first. On a wide screen it takes the full height, with text and controls beside it; on a tall one it takes the full width. Text and buttons grow with the screen.
 - **Three looks**: Washi Blueprint (light, the default), Aizome Night-Scope (dark indigo) and Sumi & Neon Jade (charcoal hybrid). In all three, green marks a correct path or a safe value, gold a target or score, and violet a warning; red is left to blood and tissue. Only the interface and the airway map change: the view through the bronchoscope, blood, mucus, tumour and the CT, X-ray and ultrasound pictures keep their real colours in every look. A test checks the contrast of each look: at least 7:1 for running text and 5:1 for state words and button labels.
 
 ## Controls
@@ -47,17 +49,17 @@ The scope has the limits of a current slim bronchoscope: the tip bends 210° up 
 ```
 npm install      # once, for the bundler
 npm start        # http://localhost:8080, straight from src/
-npm test         # anatomy, playability, language and contrast checks
-npm run build    # packs src/ into index.html
+npm test         # anatomy, playability, language, contrast and install checks
+npm run build    # packs src/ into index.html and copies the four app files beside it
 ```
 
 ## Put it online
 
-The whole game is one file, `index.html`, built from `src/`.
+The whole game is one file, `index.html`, built from `src/`. Four more make it installable and playable without a connection: `manifest.webmanifest`, `sw.js`, `icon-192.png` and `icon-512.png`. All five go side by side; the game also runs with `index.html` alone, even opened from disk.
 
-**GitHub Pages**: put `index.html` at the top of a public repository, open **Settings**, **Pages**, choose **Deploy from a branch**, then `main` and `/ (root)`.
+**GitHub Pages**: put the five files at the top of a public repository, open **Settings**, **Pages**, choose **Deploy from a branch**, then `main` and `/ (root)`.
 
-**Cloudflare**: in **Workers & Pages** choose **Create application** and pick the repository. Name the Worker `branchline`, leave the build command empty and use `npx wrangler deploy` as the deploy command. `.assetsignore` keeps everything except `index.html` off the site.
+**Cloudflare**: in **Workers & Pages** choose **Create application** and pick the repository. Name the Worker `branchline`, leave the build command empty and use `npx wrangler deploy` as the deploy command. `.assetsignore` keeps everything else off the site.
 
 `CARA-DEPLOY.md` has the steps in Indonesian, using only the browser.
 
@@ -82,7 +84,8 @@ One dataset, `src/js/airway-data.js`, drives everything, so a route read on the 
 | `src/js/props.js`, `fx.js` | Tumour, stent, valve, spigot and balloon shapes; spray and suction |
 | `src/js/i18n.js`, `prefs.js` | Language, look, input and settings |
 | `src/js/theme.js` | Colours of the canvases and 3D views in each look (page colours are in `src/css/style.css`) |
-| `tools/bundle.mjs` | Packs everything into `index.html` |
+| `tools/bundle.mjs` | Packs everything into `index.html` and copies the app files |
+| `src/sw.js`, `src/manifest.webmanifest`, `src/js/install.js` | Installing, playing without a connection, full screen |
 
 To add a case, copy an entry in `cases.js` and set `target` to any branch id, such as `RB3aiiβ`. Write each text as `L('English', 'Indonesia')`.
 

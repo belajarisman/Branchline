@@ -1,0 +1,18 @@
+{
+  "id": "./",
+  "name": "Branchline",
+  "short_name": "Branchline",
+  "description": "Bronchoscopy navigation and interventional procedures. Simulasi navigasi dan tindakan bronkoskopi.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f6f4ec",
+  "theme_color": "#f6f4ec",
+  "categories": ["education", "medical", "games"],
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
